@@ -2,8 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
     <title>Deniz Buldum</title>
     <meta
       name="description"
@@ -54,397 +54,343 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,700&amp;display=swap"
-      rel="stylesheet"
-    />
-    <script>
-      (() => {
-        try {
-          const theme = localStorage.getItem("deniz-theme");
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400;500&display=swap" />
+<style>
+/* Base */
+:root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body { margin: 0; padding: 0; }
+img { max-width: 100%; }
+[hidden]:not([hidden=until-found i]) { display: none !important; }
 
-          if (theme === "light" || theme === "dark") {
-            document.documentElement.dataset.theme = theme;
-            document.documentElement.style.colorScheme = theme;
-          }
-        } catch {
-          return;
-        }
-      })();
-    </script>
-    <link rel="stylesheet" href="styles.css?v=20260812" />
+/* Layout: a sticky black screen floods white, the name shrinks into the top-left, a black side panel slides in under it,
+   and the page settles into a split: a sticky black panel (name, one line, three facts) beside a white column of projects */
+:root {
+  --ink: #000000;
+  --paper: #ffffff;
+  --muted: #6b6b6b;
+  --muted-on-ink: #8c8c8c;
+  --soft-on-ink: #bdbdbd;
+  --sans: 'Geist', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --gutter: clamp(16px, 2.2vw, 32px);
+  --aside-w: 480px;
+  --y1: 40px;
+  --nf: 64px;
+  color-scheme: light;
+}
+html { background: var(--ink); }
+body { background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 16px; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+
+/* Hero */
+.track { position: relative; height: calc(var(--vh, 100svh) * 4); }
+.stage { position: sticky; top: env(safe-area-inset-top, 0px); height: var(--vh, 100svh); overflow: hidden; background: var(--ink); isolation: isolate; }
+.flood { position: absolute; inset: 0; background: var(--paper); transform-origin: 50% 100%; transform: scaleY(0.1); will-change: transform; }
+.panel { position: absolute; top: 0; bottom: 0; left: 0; width: var(--aside-w); background: var(--ink); transform-origin: 0 50%; transform: scaleX(0); will-change: transform; }
+.name {
+  position: absolute; top: 0; left: var(--gutter); margin: 0;
+  color: #ffffff; mix-blend-mode: difference;
+  font-size: clamp(44px, 12.6vw, 210px); font-weight: 400; line-height: 0.95; letter-spacing: -0.035em;
+  white-space: nowrap; transform-origin: 0 0; will-change: transform; backface-visibility: hidden;
+  transform: translateY(calc(var(--vh, 100svh) * 0.45 - 0.5em));
+}
+.cue {
+  position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--vh, 100svh) * 0.1);
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  padding-inline: var(--gutter); color: var(--ink);
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+}
+
+/* Split */
+.split { position: relative; z-index: 1; display: flex; align-items: flex-start; margin-top: calc(var(--vh, 100svh) * -1); }
+.aside {
+  flex: 0 0 var(--aside-w); width: var(--aside-w); box-sizing: border-box;
+  position: sticky; top: env(safe-area-inset-top, 0px); height: var(--vh, 100svh);
+  background: var(--ink); color: var(--paper);
+  padding: var(--y1) var(--gutter) 40px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 48px;
+  visibility: hidden;
+}
+.docked .aside { visibility: visible; }
+.aside-name { margin: 0; font-size: var(--nf); font-weight: 400; line-height: 0.95; letter-spacing: -0.035em; white-space: nowrap; }
+.bio { margin: 28px 0 0; max-width: 26ch; font-size: 20px; line-height: 1.4; color: var(--soft-on-ink); }
+.facts { margin: 0; display: flex; flex-direction: column; gap: 14px; }
+.facts div { display: flex; gap: 16px; align-items: baseline; }
+.facts dt { flex: 0 0 80px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-on-ink); }
+.facts dd { margin: 0; font-size: 16px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.facts a { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.facts a:hover { color: var(--muted-on-ink); }
+/* A copy of the panel's text that rides in with the sliding panel, so it is already in place when the real panel takes over */
+.panel-content {
+  position: absolute; top: 0; bottom: 0; left: 0; width: var(--aside-w); box-sizing: border-box;
+  padding: var(--y1) var(--gutter) 40px; color: var(--paper);
+  display: flex; flex-direction: column; justify-content: space-between; gap: 48px;
+  opacity: 0; pointer-events: none; will-change: opacity, transform, clip-path;
+}
+.panel-content .aside-name { visibility: hidden; }
+
+.work { flex: 1 1 0; min-width: 0; min-height: var(--vh, 100svh); box-sizing: border-box; background: var(--paper); padding: var(--y1) var(--gutter) 120px; display: flex; flex-direction: column; gap: 120px; }
+.block { display: flex; flex-direction: column; gap: 48px; }
+.label { margin: 0; font-family: var(--mono); font-size: 12px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.roles { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.role { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.role-title { font-size: 24px; letter-spacing: -0.02em; }
+.role-org { font-size: 18px; color: var(--muted); }
+.role-year { margin-left: auto; font-family: var(--mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.feature { align-self: flex-start; display: flex; flex-direction: column; gap: 14px; }
+.feature-name { font-size: clamp(64px, 8vw, 120px); line-height: 0.9; letter-spacing: -0.045em; transition: color 0.3s ease; }
+.feature-desc { font-size: 18px; color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 32px; }
+.item { display: flex; flex-direction: column; gap: 10px; }
+.item-name { font-size: 36px; letter-spacing: -0.03em; transition: color 0.3s ease; }
+.item-desc { font-size: 16px; color: var(--muted); }
+a.feature:hover .feature-name, a.item:hover .item-name { color: var(--muted); }
+
+/* Phones and narrow windows: the panel spans the width and scrolls away above the projects */
+@media (max-width: 859px) {
+  .split { flex-direction: column; align-items: stretch; }
+  .aside { position: relative; top: auto; height: auto; width: 100%; flex: none; padding-bottom: 48px; }
+  .panel-content { bottom: auto; justify-content: flex-start; }
+  .work { flex: none; width: 100%; min-height: 0; }
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+}
+
+/* Reveal (only hides once the script is running) */
+.js .rv { opacity: 0; transform: translateY(36px); transition: opacity 1.4s ease, transform 1.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.js .rv.on { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .js .rv { opacity: 1; transform: none; transition: none; }
+}
+</style>
   </head>
-  <body class="home-page">
-    <header class="site-header">
-      <div class="site-header-inner">
-        <a class="brand" href="#top">Deniz Buldum</a>
-        <nav class="site-nav" id="primary-menu" aria-label="Primary">
-          <a href="#about" data-section-link>About</a>
-          <a href="#work" data-section-link>Work</a>
-          <a href="#projects" data-section-link>Projects</a>
-        </nav>
-        <button
-          class="menu-toggle"
-          type="button"
-          aria-label="Open navigation menu"
-          aria-expanded="false"
-          aria-controls="primary-menu"
-          data-menu-toggle
-        >
-          <span aria-hidden="true"></span>
-          <span aria-hidden="true"></span>
-          <span aria-hidden="true"></span>
-        </button>
-      </div>
-    </header>
+  <body>
 
-    <main class="page-shell home-shell" id="top">
-      <section class="page-section intro-section" id="about">
-        <div class="section-label reveal">
-          <p>About</p>
-        </div>
-        <div class="section-body reveal">
-          <h1>Deniz A. Buldum</h1>
-          <p class="intro-copy">
-            Hello. I am Deniz Buldum, a senior at Solon High School. I have
-            developed my passion for software from a young age, and I’m
-            interested in pursuing a career as a machine learning research
-            scientist or engineer. I also enjoy playing the piano, competitive
-            programming, and app development. You can contact me at
-            deniz@denizbuldum.org.
-          </p>
-          <p class="intro-copy">
-            Most recently, I was an AI Intern at Cleveland Clinic
-            through the Center for Youth and College Education. I worked in
-            anatomy and simulation under Dr. Andrea Di Sebastiano and Dr.
-            William Albabish.
-          </p>
-          <p class="intro-copy">
-            My primary interest is making agents capable, monitorable, and safe.
-          </p>
-
-          <dl class="intro-details">
-            <div>
-              <dt>Focus</dt>
-              <dd>Large language models, focusing on interpretability</dd>
-            </div>
-            <div>
-              <dt>School</dt>
-              <dd>Solon High School, Class of 2027</dd>
-            </div>
-            <div>
-              <dt>Currently</dt>
-              <dd>Tech Lead, Solon Investment Society</dd>
-            </div>
-            <div>
-              <dt>Elsewhere</dt>
-              <dd>
-                <a href="mailto:deniz@denizbuldum.org">Email</a>
-                <span aria-hidden="true"> / </span>
-                <a
-                  href="https://github.com/dbuldum4"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  GitHub
-                </a>
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </section>
-
-      <section class="page-section" id="work">
-        <div class="section-label reveal">
-          <p>Work</p>
-        </div>
-        <div class="section-body entry-list">
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <p>June 2026 to July 2026</p>
-              <span>Cleveland, Ohio</span>
-            </div>
-            <div class="entry-body">
-              <h2>AI Intern</h2>
-              <p class="entry-subtitle">Cleveland Clinic</p>
-              <p>
-                Working in anatomy and simulation under Dr. Andrea Di Sebastiano
-                and Dr. William Albabish.
-              </p>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <p>September 2025 to Present</p>
-              <span>Solon, Ohio</span>
-            </div>
-            <div class="entry-body">
-              <h2>Tech Lead and Club Officer</h2>
-              <p class="entry-subtitle">Solon Investment Society</p>
-              <p>
-                Built and maintained the club website while handling the
-                technical side of communication, outreach, and operations.
-              </p>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <p>June 2025 to July 2025</p>
-              <span>Cleveland, Ohio</span>
-            </div>
-            <div class="entry-body">
-              <h2>Data Science Intern</h2>
-              <p class="entry-subtitle">Cleveland Clinic</p>
-              <p>
-                Worked with large-scale supply chain data in Power BI, Excel,
-                and WaveMark, and reduced error counts from 1,300 to 455 during
-                the internship.
-              </p>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <p>July 2025</p>
-              <span>Remote</span>
-            </div>
-            <div class="entry-body">
-              <h2>Python Programming Instructor</h2>
-              <p class="entry-subtitle">ScioVirtual</p>
-              <p>
-                Led the Python Programming course at ScioCamp 2025.
-              </p>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <p>June 2024 to August 2024</p>
-              <span>Remote / Seattle</span>
-            </div>
-            <div class="entry-body">
-              <h2>UX Intern</h2>
-              <p class="entry-subtitle">Maximal Learning</p>
-              <p>
-                Redesigned the onboarding experience from scratch. Optimized
-                app-wide UX using data points.
-              </p>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <p>July 2024</p>
-              <span>Remote</span>
-            </div>
-            <div class="entry-body">
-              <h2>Web Development Teaching Assistant</h2>
-              <p class="entry-subtitle">ScioVirtual</p>
-              <p>
-                Supported a web development course in HTML, CSS, and JavaScript
-                across course exercises, mid-course challenges, and final
-                projects.
-              </p>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <p>June 2023 to December 2023</p>
-              <span>Remote / San Francisco</span>
-            </div>
-            <div class="entry-body">
-              <h2>Product and QA Tester</h2>
-              <p class="entry-subtitle">The Hive Social Network Inc.</p>
-              <p>
-                Reviewed Faves app releases, proposed product improvements, and
-                managed the social media account to more than 144,000 views.
-              </p>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section class="page-section" id="projects">
-        <div class="section-label reveal">
-          <p>Projects</p>
-        </div>
-        <div class="section-body entry-list">
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <span>Local-first writing tool</span>
-            </div>
-            <div class="entry-body">
-              <h2>Lab</h2>
-              <p>
-                A local-only Markdown notepad built around a slash-command
-                palette. It pairs multi-note sessions, search, backlinks,
-                version history, math, and portable backups with redundant
-                on-device storage—and no accounts, analytics, or backend.
-              </p>
-              <div class="entry-links">
-                <a href="https://denizbuldum.org/lab/">Open Lab ↗</a>
-                <a
-                  href="https://github.com/dbuldum4/lab"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Source code ↗
-                </a>
-              </div>
-              <ul class="entry-tags" aria-label="Lab technologies">
-                <li>TypeScript</li>
-                <li>Next.js</li>
-                <li>TipTap</li>
-                <li>IndexedDB</li>
-                <li>Playwright</li>
-              </ul>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <span>macOS app and CLI</span>
-            </div>
-            <div class="entry-body">
-              <h2>Shift</h2>
-              <p>
-                A native macOS app and matching CLI for converting files and
-                URLs across document, image, audio, video, spreadsheet, and PDF
-                formats. Shared Rust modules power batch queues, reusable
-                recipes, and inspectable results while leaving source files
-                untouched.
-              </p>
-              <div class="entry-links">
-                <a href="https://denizbuldum.org/shift/">Explore Shift ↗</a>
-                <a
-                  href="https://github.com/dbuldum4/shift"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Source code ↗
-                </a>
-              </div>
-              <ul class="entry-tags" aria-label="Shift technologies">
-                <li>Rust</li>
-                <li>GPUI</li>
-                <li>Pandoc</li>
-                <li>FFmpeg</li>
-                <li>SQLite</li>
-              </ul>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <span>Terminal search tool</span>
-            </div>
-            <div class="entry-body">
-              <h2>zsearch</h2>
-              <p>
-                Fast, local search across your files from the terminal. It
-                indexes names and the text inside PDFs, Office documents, code,
-                and more, with exact, regex, fuzzy, and semantic modes.
-              </p>
-              <div class="entry-links">
-                <a
-                  href="https://github.com/dbuldum4/zsearch"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Source code ↗
-                </a>
-              </div>
-              <ul class="entry-tags" aria-label="zsearch technologies">
-                <li>TypeScript</li>
-                <li>Bun</li>
-                <li>OpenTUI</li>
-                <li>SolidJS</li>
-                <li>MCP</li>
-              </ul>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <span>NASA Space Apps Challenge project</span>
-            </div>
-            <div class="entry-body">
-              <h2>AgroEye</h2>
-              <p>
-                A web application that helps farmers make better decisions using
-                meteorological data and LLM support. I worked on the frontend
-                and product direction. Won #2 at the NASA Space Apps Challenge
-                at Glenn Research Center.
-              </p>
-              <ul class="entry-tags" aria-label="AgroEye technologies">
-                <li>Express.js</li>
-                <li>Node.js</li>
-                <li>JavaScript</li>
-                <li>Gemini API</li>
-                <li>Meteomatics API</li>
-              </ul>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <span>Hackathon project</span>
-            </div>
-            <div class="entry-body">
-              <h2>PocketCast</h2>
-              <p>
-                A project that generates podcasts for any subject and length.
-                Built in a team of four for HackCWRU. Helped make a pipeline
-                from app to script to audio file to app.
-              </p>
-              <ul class="entry-tags" aria-label="PocketCast technologies">
-                <li>Vue.js</li>
-                <li>JavaScript</li>
-                <li>React.js</li>
-                <li>Tailwind CSS</li>
-                <li>Google Cloud Platform</li>
-              </ul>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <span>Personal tool</span>
-            </div>
-            <div class="entry-body">
-              <h2>DevChat</h2>
-              <p>
-                A Python CLI for working with language models in the terminal,
-                with support for markdown and code block rendering in a more
-                developer-friendly interface.
-              </p>
-              <ul class="entry-tags" aria-label="DevChat technologies">
-                <li>Python</li>
-                <li>Typer</li>
-                <li>Anthropic API</li>
-              </ul>
-            </div>
-          </article>
-        </div>
-      </section>
-
-    </main>
-
-    <footer class="site-footer">
-      <p>Deniz Buldum</p>
+<div class="track" id="track">
+  <header class="stage">
+    <div class="flood" id="flood" aria-hidden="true"></div>
+    <div class="panel" id="panel" aria-hidden="true"></div>
+    <div class="panel-content" id="panelContent" aria-hidden="true">
       <div>
-        <a href="mailto:deniz@denizbuldum.org">
-          deniz@denizbuldum.org
-        </a>
-        <a href="https://github.com/dbuldum4" target="_blank" rel="noreferrer">
-          GitHub
-        </a>
+        <p class="aside-name">Deniz Buldum</p>
+        <p class="bio">I build software and study machine learning.</p>
       </div>
-    </footer>
+      <dl class="facts">
+        <div><dt>Now</dt><dd>AI Intern, Cleveland Clinic</dd></div>
+        <div><dt>Location</dt><dd>Solon, Ohio</dd></div>
+        <div><dt>Contact</dt><dd><a tabindex="-1">Email</a><a tabindex="-1">GitHub</a></dd></div>
+      </dl>
+    </div>
+    <h1 class="name" id="name">Deniz Buldum</h1>
+    <div class="cue" id="cue" aria-hidden="true">
+      <span>Machine learning · Computer science</span>
+      <span>Scroll ↓</span>
+    </div>
+  </header>
+</div>
 
-    <script src="script.js"></script>
+<div class="split" id="split">
+  <aside class="aside">
+    <div>
+      <p class="aside-name" aria-hidden="true">Deniz Buldum</p>
+      <p class="bio">I build software and study machine learning.</p>
+    </div>
+    <dl class="facts">
+      <div><dt>Now</dt><dd>AI Intern, Cleveland Clinic</dd></div>
+      <div><dt>Location</dt><dd>Solon, Ohio</dd></div>
+      <div><dt>Contact</dt><dd><a href="mailto:deniz@denizbuldum.org">Email</a><a href="https://github.com/dbuldum4" target="_blank" rel="noreferrer">GitHub</a></dd></div>
+    </dl>
+  </aside>
+
+  <main class="work" id="work">
+    <section class="block">
+    <h2 class="label rv">Experience</h2>
+    <ul class="roles">
+      <li class="role rv"><span class="role-title">AI Intern</span><span class="role-org">Cleveland Clinic</span><span class="role-year">2026</span></li>
+      <li class="role rv"><span class="role-title">Tech Lead</span><span class="role-org">Solon Investment Society</span><span class="role-year">2025</span></li>
+      <li class="role rv"><span class="role-title">Data Science Intern</span><span class="role-org">Cleveland Clinic</span><span class="role-year">2025</span></li>
+      <li class="role rv"><span class="role-title">UX Intern</span><span class="role-org">Maximal Learning</span><span class="role-year">2024</span></li>
+    </ul>
+    </section>
+    <section class="block">
+    <h2 class="label rv">Projects</h2>
+    <a class="feature rv" href="https://denizbuldum.org/lab/" target="_blank" rel="noreferrer">
+      <span class="feature-name">Lab</span>
+      <span class="feature-desc">Local-first notes. No accounts, no backend.</span>
+    </a>
+    <div class="grid">
+      <a class="item rv" href="https://denizbuldum.org/shift/" target="_blank" rel="noreferrer"><span class="item-name">Shift</span><span class="item-desc">File conversion for macOS</span></a>
+      <div class="item rv"><span class="item-name">AgroEye</span><span class="item-desc">2nd place, NASA Space Apps</span></div>
+      <div class="item rv"><span class="item-name">PocketCast</span><span class="item-desc">Podcasts on any topic</span></div>
+      <div class="item rv"><span class="item-name">DevChat</span><span class="item-desc">LLMs in the terminal</span></div>
+    </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  root.classList.add('js');
+  var track = document.getElementById('track');
+  var flood = document.getElementById('flood');
+  var panel = document.getElementById('panel');
+  var panelContent = document.getElementById('panelContent');
+  var name = document.getElementById('name');
+  var cue = document.getElementById('cue');
+  var wideQuery = window.matchMedia('(min-width: 860px)');
+  var work = document.getElementById('work');
+  var split = document.getElementById('split');
+  var aside = split.querySelector('.aside');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var vh = 0, H = 0, y0 = 0, y1 = 0, s1 = 1, A = 1, B = 1, C = 1, D = 1;
+  var lastW = 0, docked = false, trackH = 0, splitH = 0;
+
+  // One spring for the whole page. x is the sprung scroll position: it chases the real scroll
+  // position, and both the opening animation and the page layout are drawn at x.
+  // Stiffness 140, damping ratio 0.85: settles in about half a second with a barely visible overshoot.
+  var STIFFNESS = 140, DAMPING = 2 * Math.sqrt(STIFFNESS) * 0.85;
+  var x = 0, velocity = 0, rafId = 0, lastTime = 0;
+
+  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function clamp01(v) { return Math.min(1, Math.max(0, v)); }
+
+  function measure() {
+    var vw = window.innerWidth;
+    lastW = vw;
+    vh = window.innerHeight;
+    root.style.setProperty('--vh', vh + 'px');
+
+    // The side panel's width; on narrow screens it spans the whole width.
+    var asideW = wideQuery.matches ? Math.round(Math.min(520, Math.max(380, vw * 0.34))) : vw;
+    root.style.setProperty('--aside-w', asideW + 'px');
+
+    var f = parseFloat(getComputedStyle(name).fontSize) || 120;
+    var gutter = name.offsetLeft;
+    H = name.offsetHeight;
+    // Shrink the name until it fits inside the panel.
+    s1 = Math.min(0.8, (asideW - gutter * 2) / name.offsetWidth);
+    y0 = vh * 0.45 - H / 2;
+    y1 = Math.max(24, Math.round(vh * 0.05));
+    root.style.setProperty('--y1', y1 + 'px');
+    root.style.setProperty('--nf', (f * s1).toFixed(2) + 'px');
+
+    // Three beats, each 0.6 of a screen of scrolling:
+    // A: the white floods the screen (the name inverts in place)
+    // B: the name shrinks into the top-left
+    // C: the black panel slides in, and the panel text and the right-hand column fade in together.
+    //    C starts halfway through B, so content is already arriving as the name lands.
+    A = vh * 0.6;
+    B = vh * 0.6;
+    C = vh * 0.6;
+    D = A + B * 0.5 + C;
+    trackH = vh + D;
+    track.style.height = trackH + 'px';
+    splitH = split.offsetHeight;
+    x = window.scrollY;
+    velocity = 0;
+    apply();
+  }
+
+  // Where a sticky element sits in the viewport, given its container's top (in the viewport) and height.
+  function stickyTop(top, height) { return Math.min(Math.max(0, top), top + height - vh); }
+
+  function shift(el, px) {
+    el.style.transform = Math.abs(px) < 0.05 ? '' : 'translate3d(0,' + px.toFixed(2) + 'px,0)';
+  }
+
+  // Draw the page as if it were scrolled to x instead of the real scroll position.
+  function apply() {
+    var raw = window.scrollY;
+    var T = track.offsetTop;
+    // The pinned opening screen: put it where it would be pinned at x.
+    shift(track, stickyTop(T - x, trackH) - stickyTop(T - raw, trackH));
+    // The rest of the page simply trails by the spring's lag.
+    var lag = raw - x;
+    shift(split, lag);
+    // The sticky side panel inside it: undo the lag while it is pinned, so it stays put.
+    if (wideQuery.matches) {
+      var st = split.offsetTop;
+      shift(aside, stickyTop(st - x, splitH) - stickyTop(st - raw, splitH) - lag);
+    } else {
+      shift(aside, 0);
+    }
+    render(Math.min(D, Math.max(0, x - T)));
+  }
+
+  function step(now) {
+    var dt = Math.min(0.034, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+    var target = window.scrollY;
+    if (reduce) {
+      x = target; velocity = 0;
+    } else {
+      var accel = STIFFNESS * (target - x) - DAMPING * velocity;
+      velocity += accel * dt;
+      x += velocity * dt;
+    }
+    var settled = Math.abs(target - x) < 0.25 && Math.abs(velocity) < 4;
+    if (settled) { x = target; velocity = 0; }
+    apply();
+    rafId = settled ? 0 : requestAnimationFrame(step);
+  }
+
+  function kick() {
+    if (rafId) return;
+    lastTime = performance.now();
+    rafId = requestAnimationFrame(step);
+  }
+
+  function setDocked(on) {
+    if (on === docked) return;
+    docked = on;
+    root.classList.toggle('docked', on);
+  }
+
+  function render(s) {
+    var pf = clamp01(s / A);
+    var pn = clamp01((s - A) / B);
+    var pc = clamp01((s - A - B * 0.5) / C);
+    var en = ease(pn);
+    flood.style.transform = 'translate3d(0,0,0) scaleY(' + (0.1 + 0.9 * ease(pf)).toFixed(5) + ')';
+    name.style.transform = 'translate3d(0,' + (y0 + (y1 - y0) * en).toFixed(2) + 'px,0) scale(' + (1 + (s1 - 1) * en).toFixed(5) + ')';
+    var ep = ease(pc);
+    panel.style.transform = 'translate3d(0,0,0) scaleX(' + ep.toFixed(5) + ')';
+    // The panel's text is revealed by the panel's edge and fades up while it slides,
+    // so it is fully in place by the time the panel stops.
+    var po = clamp01((pc - 0.3) / 0.6);
+    panelContent.style.clipPath = 'inset(0 ' + ((1 - ep) * 100).toFixed(3) + '% 0 0)';
+    panelContent.style.opacity = po.toFixed(3);
+    panelContent.style.transform = 'translate3d(0,' + ((1 - po) * 16).toFixed(2) + 'px,0)';
+    // The right-hand column scrolls up underneath during the hero but stays hidden until the
+    // panel is moving, then fades in on the same beat as the panel text.
+    work.style.opacity = po.toFixed(3);
+    cue.style.opacity = Math.max(0, 1 - pf * 3).toFixed(3);
+    setDocked(s >= D - 0.5);
+  }
+
+  window.addEventListener('scroll', kick, { passive: true });
+  // Only re-measure when the width changes; mobile toolbars change the height mid-scroll and caused jumps.
+  window.addEventListener('resize', function () {
+    if (window.innerWidth !== lastW) measure();
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+  measure();
+
+  var items = document.querySelectorAll('.rv');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add('on'); io.unobserve(en.target); }
+      });
+    }, { rootMargin: '0px 0px -2% 0px' });
+    items.forEach(function (el) { io.observe(el); });
+  } else {
+    items.forEach(function (el) { el.classList.add('on'); });
+  }
+})();
+</script>
+
   </body>
 </html>
