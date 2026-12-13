@@ -861,31 +861,27 @@
           range.selectNodeContents(el);
           return range.getBoundingClientRect();
         };
-        // Only after the cursor rests on a row, so sweeping down the list stays quiet.
-        let lureTimer;
         document.querySelectorAll(".row-button").forEach((btn) => {
           btn.addEventListener("pointerenter", () => {
             releaseLure();
-            clearTimeout(lureTimer);
-            lureTimer = setTimeout(() => {
-              const pool = P.slice();
-              for (let i = 0; i < 7 && pool.length; i++) {
-                const p = pool.splice((Math.random() * pool.length) | 0, 1)[0];
-                p.lure = { el: btn, u: Math.random(), v: Math.random() - 0.5, ox: Math.random() * 6.28 };
-                lured.push(p);
-              }
-            }, 350);
+            const pool = P.slice();
+            const n = 18;
+            for (let i = 0; i < n && pool.length; i++) {
+              const p = pool.splice((Math.random() * pool.length) | 0, 1)[0];
+              p.lure = { el: btn, u: Math.random(), v: Math.random() - 0.5, ox: Math.random() * 6.28 };
+              lured.push(p);
+            }
           });
-          btn.addEventListener("pointerleave", () => { clearTimeout(lureTimer); releaseLure(); });
+          btn.addEventListener("pointerleave", releaseLure);
         });
         const lureTarget = (l, now) => {
           const title = textBox(l.el.querySelector(".row-title"));
           const meta = l.el.querySelector(".row-meta").getBoundingClientRect();
           const x0 = Math.min(title.right + 14, meta.left - 30);
-          const span = Math.max(24, Math.min(60, meta.left - 18 - x0));
+          const span = Math.max(24, Math.min(150, meta.left - 18 - x0));
           return {
-            x: x0 + l.u * span + Math.cos(now * 0.0021 + l.ox) * 2.5 + scrollX,
-            y: title.top + title.height / 2 + l.v * 5 + Math.sin(now * 0.0029 + l.ox) * 2 + scrollY,
+            x: x0 + l.u * span + Math.cos(now * 0.0021 + l.ox) * 5 + scrollX,
+            y: title.top + title.height / 2 + l.v * 10 + Math.sin(now * 0.0029 + l.ox) * 4 + scrollY,
           };
         };
 
@@ -938,7 +934,7 @@
 
         const R = 64, R2 = R * R;
         const step = (p, now) => {
-          let ax = 0, ay = 0;
+          let ax = 0, ay = 0, damp = 0.86;
           if (p.dying) {
             p.a *= 0.95;
             p.vy += 0.03;
@@ -948,14 +944,16 @@
               ({ x: tx, y: ty } = ruleTarget(p.rule));
             } else if (p.lure) {
               ({ x: tx, y: ty } = lureTarget(p.lure, now));
-              k = 0.012;
+              // Critically damped and no swirl: straight to the row, no circling.
+              k = 0.038;
+              damp = 0.7;
             } else {
               ty += Math.sin(now * 0.0016 + p.ph) * 0.35;
             }
             const dx = tx - p.x, dy = ty - p.y;
             ax = dx * k; ay = dy * k;
             const d = Math.abs(dx) + Math.abs(dy);
-            if (d > 30) { const s = Math.min(d, 400) * 0.0016 * p.spin; ax += -dy * s * 0.025; ay += dx * s * 0.025; }
+            if (d > 30 && !p.lure) { const s = Math.min(d, 400) * 0.0016 * p.spin; ax += -dy * s * 0.025; ay += dx * s * 0.025; }
           }
           const mx = p.x - (mouse.cx + scrollX), my = p.y - (mouse.cy + scrollY), m2 = mx * mx + my * my;
           if (m2 < R2) {
@@ -963,8 +961,8 @@
             ax += (mx / md) * f + mouse.vx * 0.05 * f;
             ay += (my / md) * f + mouse.vy * 0.05 * f;
           }
-          p.vx = (p.vx + ax) * 0.86;
-          p.vy = (p.vy + ay) * 0.86;
+          p.vx = (p.vx + ax) * damp;
+          p.vy = (p.vy + ay) * damp;
           p.x += p.vx; p.y += p.vy;
         };
 
@@ -973,17 +971,15 @@
           ctx.clearRect(0, 0, W, H);
           const sx = scrollX, sy = scrollY;
           const vis = (p) => p.y > sy - 10 && p.y < sy + H + 10;
-          const hot = [], calm = [];
+          const hot = [];
           ctx.fillStyle = ink;
           for (const p of P) {
             step(p, now);
             if (!vis(p)) continue;
-            if (p.lure) calm.push(p);
-            else if (p.vx * p.vx + p.vy * p.vy > 6) hot.push(p);
+            if (p.lure || p.vx * p.vx + p.vy * p.vy > 6) hot.push(p);
             else ctx.fillRect(p.x - sx, p.y - sy, grain, grain);
           }
           ctx.fillStyle = faint;
-          for (const p of calm) ctx.fillRect(p.x - sx, p.y - sy, 1.6, 1.6);
           for (let i = extra.length - 1; i >= 0; i--) {
             const p = extra[i];
             step(p, now);
