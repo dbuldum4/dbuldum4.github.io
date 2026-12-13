@@ -55,396 +55,967 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,700&amp;display=swap"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
       rel="stylesheet"
     />
     <script>
-      (() => {
-        try {
-          const theme = localStorage.getItem("deniz-theme");
-
-          if (theme === "light" || theme === "dark") {
-            document.documentElement.dataset.theme = theme;
-            document.documentElement.style.colorScheme = theme;
-          }
-        } catch {
-          return;
-        }
-      })();
+      document.documentElement.classList.add("js");
+      try {
+        const t = localStorage.getItem("deniz-theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch {}
     </script>
-    <link rel="stylesheet" href="styles.css?v=20260812" />
+    <style>
+      /* One calm column. The name is a few thousand grains: brush through it
+         and they scatter, then settle. Hover a row and a few grains drift over
+         to hover beside it. Open a row and grains fly out of its chevron and
+         line up as the rule beside the details. Reduced motion, no JavaScript
+         and print all get the plain page; print opens every row. */
+      :root {
+        color-scheme: light;
+        --bg: #f5f0e6;
+        --text: #1f1b17;
+        --muted: #675d53;
+        --faint: #968b7f;
+        --accent: #765640;
+        --line: rgba(31, 27, 23, 0.1);
+        --line-strong: rgba(31, 27, 23, 0.22);
+        --hover: rgba(31, 27, 23, 0.04);
+        --selection: rgba(118, 86, 64, 0.18);
+        --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+        --sans: "Instrument Sans", "Avenir Next", "Segoe UI", sans-serif;
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      }
+
+      [data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #15110f;
+        --text: #f1ebe2;
+        --muted: #aea294;
+        --faint: #7a7066;
+        --accent: #d7a46f;
+        --line: rgba(244, 239, 231, 0.1);
+        --line-strong: rgba(244, 239, 231, 0.24);
+        --hover: rgba(244, 239, 231, 0.045);
+        --selection: rgba(215, 164, 111, 0.26);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme]) {
+          color-scheme: dark;
+          --bg: #15110f;
+          --text: #f1ebe2;
+          --muted: #aea294;
+          --faint: #7a7066;
+          --accent: #d7a46f;
+          --line: rgba(244, 239, 231, 0.1);
+          --line-strong: rgba(244, 239, 231, 0.24);
+          --hover: rgba(244, 239, 231, 0.045);
+          --selection: rgba(215, 164, 111, 0.26);
+        }
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 15px/1.62 var(--sans);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+
+      ::selection { background: var(--selection); }
+      a { color: inherit; }
+
+      main {
+        max-width: 37.5rem;
+        margin: 0 auto;
+        padding: clamp(3rem, 10vh, 6.25rem) 1.5rem 9rem;
+      }
+
+      header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+
+      h1 {
+        margin: 0;
+        font: 500 clamp(2.6rem, 8vw, 3.9rem)/1.05 var(--serif);
+        letter-spacing: -0.035em;
+        white-space: nowrap;
+      }
+
+      /* Grains draw the name; the real heading stays for selection and screen readers. */
+      .grains h1 { color: transparent; }
+      .grains h1::selection { color: var(--text); }
+      .grains .detail-inner { border-left-color: transparent; }
+
+      canvas#dust { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+
+      .role {
+        margin: 0.55rem 0 0;
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+
+      .theme {
+        display: grid;
+        place-items: center;
+        width: 2rem;
+        height: 2rem;
+        margin: 0.15rem -0.5rem 0 0;
+        padding: 0;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        flex: none;
+        transition: color 150ms ease-out, background-color 150ms ease-out, transform 160ms var(--ease-out);
+      }
+
+      .theme:active { transform: scale(0.94); }
+      .theme:focus-visible,
+      .copy-inline:focus-visible,
+      .expand-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .theme svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .theme .sun { display: none; }
+      [data-theme="dark"] .theme .sun { display: block; }
+      [data-theme="dark"] .theme .moon { display: none; }
+
+      .lede {
+        margin: 1.9rem 0 0;
+        color: var(--muted);
+        text-wrap: pretty;
+      }
+
+      .lede p { margin: 0 0 0.85rem; }
+      .lede p:last-child { margin-bottom: 0; }
+
+      .interest {
+        margin: 1.4rem 0 0;
+        font: italic 400 1.22rem/1.44 var(--serif);
+        color: var(--text);
+        letter-spacing: -0.01em;
+      }
+
+      .links {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.35rem 1.15rem;
+        margin: 1.35rem 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .links a,
+      .detail-links a {
+        color: var(--text);
+        text-decoration: underline;
+        text-decoration-color: var(--line-strong);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 3px;
+        transition: text-decoration-color 150ms ease-out, color 150ms ease-out;
+      }
+
+      .arrow {
+        display: inline-block;
+        transition: transform 160ms var(--ease-out);
+      }
+
+      .copy-inline {
+        border: 0;
+        padding: 0;
+        background: transparent;
+        color: var(--faint);
+        font: 400 0.82rem/1 var(--sans);
+        cursor: pointer;
+        transition: color 140ms ease-out, transform 150ms var(--ease-out);
+      }
+
+      .copy-inline:active { transform: scale(0.96); }
+
+      .swap { display: inline-grid; place-items: center start; }
+      .swap span { grid-area: 1 / 1; transition: opacity 180ms ease-out, filter 180ms ease-out; }
+      .swap .s-done { opacity: 0; filter: blur(2px); color: var(--accent); }
+      [data-copied="true"] .s-idle { opacity: 0; filter: blur(2px); }
+      [data-copied="true"] .s-done { opacity: 1; filter: blur(0); }
+
+      /* Quiet inline facts */
+      .facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1.5rem;
+        margin: 1.35rem 0 0;
+        padding-top: 1rem;
+        border-top: 1px solid var(--line);
+        color: var(--faint);
+        font-size: 0.83rem;
+      }
+
+      .facts span strong {
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      section { margin-top: 3.1rem; }
+
+      .sec-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+        margin: 0 0 0.55rem;
+      }
+
+      h2 {
+        margin: 0;
+        color: var(--faint);
+        font: 500 0.82rem/1 var(--sans);
+        letter-spacing: 0.01em;
+      }
+
+      .expand-all {
+        border: 0;
+        padding: 0.15rem 0.35rem;
+        margin-right: -0.35rem;
+        border-radius: 0.35rem;
+        background: transparent;
+        color: var(--faint);
+        font: 400 0.78rem/1 var(--sans);
+        cursor: pointer;
+        transition: color 140ms ease-out, background-color 140ms ease-out, transform 150ms var(--ease-out);
+      }
+
+      .expand-all:active { transform: scale(0.96); }
+
+      .rows {
+        margin: 0 -0.75rem;
+        padding: 0;
+        list-style: none;
+      }
+
+      .row-button {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: baseline;
+        gap: 1rem;
+        width: 100%;
+        padding: 0.56rem 0.75rem;
+        border: 0;
+        border-radius: 0.6rem;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition: background-color 150ms ease-out, transform 150ms var(--ease-out);
+      }
+
+      .row-button:active { transform: scale(0.992); }
+
+      .row-button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+      }
+
+      .row-title {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 500;
+      }
+
+      .row-title span { color: var(--muted); font-weight: 400; margin-left: 0.55em; }
+
+      .row-meta {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        color: var(--faint);
+        font-size: 0.86rem;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .chev {
+        width: 12px;
+        height: 12px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transition: transform 200ms var(--ease-out);
+      }
+
+      [aria-expanded="true"] .chev { transform: rotate(90deg); }
+
+      /* Measured-height accordion via grid rows (allowed exception). */
+      .detail {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows 240ms var(--ease-out);
+      }
+
+      .detail > div { min-height: 0; overflow: hidden; }
+
+      .detail-inner {
+        margin: 0.1rem 0.75rem 0.9rem;
+        padding: 0.15rem 0 0.15rem 0.9rem;
+        border-left: 1.5px solid var(--line);
+        color: var(--muted);
+        opacity: 0;
+        transform: translateY(-4px);
+        transition: opacity 200ms ease-out, transform 240ms var(--ease-out);
+      }
+
+      .row[data-open] .detail { grid-template-rows: 1fr; }
+      .row[data-open] .detail-inner { opacity: 1; transform: none; }
+
+      .detail-inner p { margin: 0; max-width: 33rem; text-wrap: pretty; }
+      .detail-place { color: var(--faint); font-size: 0.85rem; margin-bottom: 0.25rem !important; }
+
+      .detail-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1.05rem;
+        margin-top: 0.6rem;
+      }
+
+      .detail-tags {
+        margin-top: 0.5rem !important;
+        color: var(--faint);
+        font-size: 0.84rem;
+      }
+
+      footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-top: 4rem;
+        padding-top: 1.1rem;
+        border-top: 1px solid var(--line);
+        color: var(--faint);
+        font-size: 0.86rem;
+        font-variant-numeric: tabular-nums;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        .row-button:hover { background: var(--hover); }
+        .theme:hover, .expand-all:hover { color: var(--text); background: var(--hover); }
+        .copy-inline:hover { color: var(--text); }
+        .links a:hover,
+        .detail-links a:hover { text-decoration-color: currentColor; color: var(--accent); }
+        .links a:hover .arrow,
+        .detail-links a:hover .arrow { transform: translate(1.5px, -1.5px); }
+      }
+
+      /* One quiet page-in, not a stagger. */
+      main { animation: fade 420ms ease-out both; }
+      @keyframes fade { from { opacity: 0; } }
+
+      /* Arriving via #id: the opened row glows once so you see where you landed. */
+      .row[data-landed] .row-button { animation: landed 1600ms ease-out 200ms both; }
+      @keyframes landed { 0%, 30% { background: var(--selection); } 100% { background: transparent; } }
+
+      .hint {
+        margin: 0.4rem 0 0;
+        color: var(--faint);
+        font-size: 0.78rem;
+        opacity: 0;
+        transition: opacity 200ms ease-out;
+      }
+      main:has(.row-button:focus-visible) .hint { opacity: 1; }
+      kbd { font: inherit; padding: 0 0.3em; border: 1px solid var(--line-strong); border-radius: 0.3em; }
+
+      @media (prefers-reduced-motion: reduce) {
+        main, .row[data-landed] .row-button { animation: none; }
+        .detail, .detail-inner, .chev, .swap span, .arrow { transition: none; }
+      }
+
+      /* Print: the quiet page becomes the complete CV. */
+      @media print {
+        :root { --bg: #fff; --text: #000; --muted: #333; --faint: #555; --line: #ccc; }
+        canvas#dust { display: none; }
+        .grains h1 { color: var(--text); }
+        .grains .detail-inner { border-left-color: var(--line); }
+        body { font-size: 10.5pt; }
+        main { max-width: none; padding: 0; animation: none; }
+        .theme, .copy-inline, .expand-all, .chev, .hint, footer { display: none; }
+        .detail { grid-template-rows: 1fr !important; }
+        .detail-inner { opacity: 1 !important; transform: none !important; }
+        .row { break-inside: avoid; }
+        .row-button { padding: 0.3rem 0.75rem; }
+        .links a[href^="http"]::after { content: " (" attr(href) ")"; color: var(--faint); }
+      }
+
+      @media (max-width: 520px) {
+        main { padding-top: 2.5rem; }
+        .row-title span { display: block; margin-left: 0; }
+        .row-title { white-space: normal; }
+        footer { flex-direction: column; gap: 0.3rem; }
+      }
+      html:not(.js) .detail { grid-template-rows: 1fr; }
+      html:not(.js) .detail-inner { opacity: 1; transform: none; }
+      html:not(.js) .theme,
+      html:not(.js) .copy-inline,
+      html:not(.js) .expand-all,
+      html:not(.js) .chev,
+      html:not(.js) .hint { display: none; }
+      html:not(.js) .row-button { cursor: default; }
+    </style>
   </head>
-  <body class="home-page">
-    <header class="site-header">
-      <div class="site-header-inner">
-        <a class="brand" href="#top">Deniz Buldum</a>
-        <nav class="site-nav" id="primary-menu" aria-label="Primary">
-          <a href="#about" data-section-link>About</a>
-          <a href="#work" data-section-link>Work</a>
-          <a href="#projects" data-section-link>Projects</a>
-        </nav>
-        <button
-          class="menu-toggle"
-          type="button"
-          aria-label="Open navigation menu"
-          aria-expanded="false"
-          aria-controls="primary-menu"
-          data-menu-toggle
-        >
-          <span aria-hidden="true"></span>
-          <span aria-hidden="true"></span>
-          <span aria-hidden="true"></span>
-        </button>
-      </div>
-    </header>
+  <body>
+    <canvas id="dust" aria-hidden="true"></canvas>
+    <main id="app">
+        <header>
+          <div>
+            <h1><span id="name">Deniz A. Buldum</span></h1>
+            <p class="role">Large language models, focusing on safety and alignment</p>
+          </div>
+          <button class="theme" type="button" id="theme-btn" aria-label="Toggle color theme">
+            <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 7.5 9 9 0 1 1-9-7.5Z"></path></svg>
+            <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+          </button>
+        </header>
 
-    <main class="page-shell home-shell" id="top">
-      <section class="page-section intro-section" id="about">
-        <div class="section-label reveal">
-          <p>About</p>
+        <div class="lede">
+          <p>Hello. I am Deniz Buldum, a senior at Solon High School. I have developed my passion for software from a young age, and I’m interested in pursuing a career as a machine learning research scientist or engineer. I also enjoy playing the piano, competitive programming, and app development.</p>
+          <p>Most recently, I was an AI Intern at Cleveland Clinic through the Center for Youth and College Education. I worked in anatomy and simulation under Dr. Andrea Di Sebastiano and Dr. William Albabish.</p>
         </div>
-        <div class="section-body reveal">
-          <h1>Deniz A. Buldum</h1>
-          <p class="intro-copy">
-            Hello. I am Deniz Buldum, a senior at Solon High School. I have
-            developed my passion for software from a young age, and I’m
-            interested in pursuing a career as a machine learning research
-            scientist or engineer. I also enjoy playing the piano, competitive
-            programming, and app development. You can contact me at
-            deniz@denizbuldum.org.
-          </p>
-          <p class="intro-copy">
-            Most recently, I was an AI Intern at Cleveland Clinic
-            through the Center for Youth and College Education. I worked in
-            anatomy and simulation under Dr. Andrea Di Sebastiano and Dr.
-            William Albabish.
-          </p>
-          <p class="intro-copy">
-            My primary interest is making agents capable, monitorable, and safe.
-          </p>
 
-          <dl class="intro-details">
-            <div>
-              <dt>Focus</dt>
-              <dd>Large language models, focusing on safety and alignment</dd>
-            </div>
-            <div>
-              <dt>School</dt>
-              <dd>Solon High School, Class of 2027</dd>
-            </div>
-            <div>
-              <dt>Currently</dt>
-              <dd>Tech Lead, Solon Investment Society</dd>
-            </div>
-            <div>
-              <dt>Elsewhere</dt>
-              <dd>
-                <a href="mailto:deniz@denizbuldum.org">Email</a>
-                <span aria-hidden="true"> / </span>
-                <a
-                  href="https://github.com/dbuldum4"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  GitHub
-                </a>
-              </dd>
-            </div>
-          </dl>
+        <p class="interest">My primary interest is making agents capable, monitorable, and safe.</p>
+
+        <ul class="links">
+          <li><a href="mailto:deniz@denizbuldum.org">deniz@denizbuldum.org</a></li>
+          <li>
+            <button class="copy-inline" type="button" id="copy-email" data-copied="false" aria-label="Copy email address">
+              <span class="swap"><span class="s-idle">Copy</span><span class="s-done" aria-hidden="true">Copied ✓</span></span>
+            </button>
+          </li>
+          <li><a href="https://github.com/dbuldum4" target="_blank" rel="noreferrer">GitHub <span class="arrow" aria-hidden="true">↗</span></a></li>
+        </ul>
+
+        <div class="facts">
+          <span><strong>Currently</strong> Tech Lead, Solon Investment Society</span>
+          <span><strong>School</strong> Solon High School, Class of 2027</span>
         </div>
-      </section>
 
-      <section class="page-section" id="work">
-        <div class="section-label reveal">
-          <p>Work</p>
-        </div>
-        <div class="section-body entry-list">
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <p>June 2026 to July 2026</p>
-              <span>Cleveland, Ohio</span>
-            </div>
-            <div class="entry-body">
-              <h2>AI Intern</h2>
-              <p class="entry-subtitle">Cleveland Clinic</p>
-              <p>
-                Working in anatomy and simulation under Dr. Andrea Di Sebastiano
-                and Dr. William Albabish.
-              </p>
-            </div>
-          </article>
+        <section aria-labelledby="work-h">
+          <div class="sec-head">
+            <h2 id="work-h">Work</h2>
+            <button class="expand-all" type="button" data-toggle-section="work-rows">Expand all</button>
+          </div>
+          <ul class="rows" id="work-rows">
+        <li class="row" data-id="clinic-ai">
+          <button class="row-button" type="button" aria-expanded="false" aria-controls="d-clinic-ai">
+            <span class="row-title">AI Intern<span>Cleveland Clinic</span></span>
+            <span class="row-meta">Jun – Jul 2026 <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></span>
+          </button>
+          <div class="detail" id="d-clinic-ai" role="region"><div><div class="detail-inner">
+            <p class="detail-place">June 2026 to July 2026 · Cleveland, Ohio</p>
+            <p>Working in anatomy and simulation under Dr. Andrea Di Sebastiano and Dr. William Albabish.</p>
+          </div></div></div>
+        </li>
+        <li class="row" data-id="sis">
+          <button class="row-button" type="button" aria-expanded="false" aria-controls="d-sis">
+            <span class="row-title">Tech Lead and Club Officer<span>Solon Investment Society</span></span>
+            <span class="row-meta">Sep 2025 – Now <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></span>
+          </button>
+          <div class="detail" id="d-sis" role="region"><div><div class="detail-inner">
+            <p class="detail-place">September 2025 to Present · Solon, Ohio</p>
+            <p>Built and maintained the club website while handling the technical side of communication, outreach, and operations.</p>
+          </div></div></div>
+        </li>
+        <li class="row" data-id="clinic-ds">
+          <button class="row-button" type="button" aria-expanded="false" aria-controls="d-clinic-ds">
+            <span class="row-title">Data Science Intern<span>Cleveland Clinic</span></span>
+            <span class="row-meta">Jun – Jul 2025 <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></span>
+          </button>
+          <div class="detail" id="d-clinic-ds" role="region"><div><div class="detail-inner">
+            <p class="detail-place">June 2025 to July 2025 · Cleveland, Ohio</p>
+            <p>Worked with large-scale supply chain data in Power BI, Excel, and WaveMark, and reduced error counts from 1,300 to 455 during the internship.</p>
+          </div></div></div>
+        </li>
+        <li class="row" data-id="scio-python">
+          <button class="row-button" type="button" aria-expanded="false" aria-controls="d-scio-python">
+            <span class="row-title">Python Programming Instructor<span>ScioVirtual</span></span>
+            <span class="row-meta">Jul 2025 <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></span>
+          </button>
+          <div class="detail" id="d-scio-python" role="region"><div><div class="detail-inner">
+            <p class="detail-place">July 2025 · Remote</p>
+            <p>Led the Python Programming course at ScioCamp 2025.</p>
+          </div></div></div>
+        </li>
+        <li class="row" data-id="maximal">
+          <button class="row-button" type="button" aria-expanded="false" aria-controls="d-maximal">
+            <span class="row-title">UX Intern<span>Maximal Learning</span></span>
+            <span class="row-meta">Jun – Aug 2024 <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></span>
+          </button>
+          <div class="detail" id="d-maximal" role="region"><div><div class="detail-inner">
+            <p class="detail-place">June 2024 to August 2024 · Remote / Seattle</p>
+            <p>Redesigned the onboarding experience from scratch. Optimized app-wide UX using data points.</p>
+          </div></div></div>
+        </li>
+        <li class="row" data-id="scio-web">
+          <button class="row-button" type="button" aria-expanded="false" aria-controls="d-scio-web">
+            <span class="row-title">Web Development Teaching Assistant<span>ScioVirtual</span></span>
+            <span class="row-meta">Jul 2024 <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></span>
+          </button>
+          <div class="detail" id="d-scio-web" role="region"><div><div class="detail-inner">
+            <p class="detail-place">July 2024 · Remote</p>
+            <p>Supported a web development course in HTML, CSS, and JavaScript across course exercises, mid-course challenges, and final projects.</p>
+          </div></div></div>
+        </li>
+        <li class="row" data-id="hive">
+          <button class="row-button" type="button" aria-expanded="false" aria-controls="d-hive">
+            <span class="row-title">Product and QA Tester<span>The Hive Social Network Inc.</span></span>
+            <span class="row-meta">Jun – Dec 2023 <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></span>
+          </button>
+          <div class="detail" id="d-hive" role="region"><div><div class="detail-inner">
+            <p class="detail-place">June 2023 to December 2023 · Remote / San Francisco</p>
+            <p>Reviewed Faves app releases, proposed product improvements, and managed the social media account to more than 144,000 views.</p>
+          </div></div></div>
+        </li></ul>
+        </section>
 
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <p>September 2025 to Present</p>
-              <span>Solon, Ohio</span>
-            </div>
-            <div class="entry-body">
-              <h2>Tech Lead and Club Officer</h2>
-              <p class="entry-subtitle">Solon Investment Society</p>
-              <p>
-                Built and maintained the club website while handling the
-                technical side of communication, outreach, and operations.
-              </p>
-            </div>
-          </article>
+        <section aria-labelledby="projects-h">
+          <div class="sec-head">
+            <h2 id="projects-h">Projects</h2>
+            <button class="expand-all" type="button" data-toggle-section="project-rows">Expand all</button>
+          </div>
+          <ul class="rows" id="project-rows">
+        <li class="row" data-id="lab">
+          <button class="row-button" type="button" aria-expanded="false" aria-controls="d-lab">
+            <span class="row-title">Lab<span>Local-first writing tool</span></span>
+            <span class="row-meta"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></span>
+          </button>
+          <div class="detail" id="d-lab" role="region"><div><div class="detail-inner">
+            <p>A local-only Markdown notepad built around a slash-command palette. It pairs multi-note sessions, search, backlinks, version history, math, and portable backups with redundant on-device storage—and no accounts, analytics, or backend.</p>
+            <div class="detail-links"><a href="https://denizbuldum.org/lab/">Open Lab <span class="arrow" aria-hidden="true">↗</span></a><a href="https://github.com/dbuldum4/lab" target="_blank" rel="noreferrer">Source code <span class="arrow" aria-hidden="true">↗</span></a></div>
+            <p class="detail-tags">TypeScript · Next.js · TipTap · IndexedDB · Playwright</p>
+          </div></div></div>
+        </li>
+        <li class="row" data-id="shift">
+          <button class="row-button" type="button" aria-expanded="false" aria-controls="d-shift">
+            <span class="row-title">Shift<span>macOS app and CLI</span></span>
+            <span class="row-meta"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></span>
+          </button>
+          <div class="detail" id="d-shift" role="region"><div><div class="detail-inner">
+            <p>A native macOS app and matching CLI for converting files and URLs across document, image, audio, video, spreadsheet, and PDF formats. Shared Rust modules power batch queues, reusable recipes, and inspectable results while leaving source files untouched.</p>
+            <div class="detail-links"><a href="https://denizbuldum.org/shift/">Explore Shift <span class="arrow" aria-hidden="true">↗</span></a><a href="https://github.com/dbuldum4/shift" target="_blank" rel="noreferrer">Source code <span class="arrow" aria-hidden="true">↗</span></a></div>
+            <p class="detail-tags">Rust · GPUI · Pandoc · FFmpeg · SQLite</p>
+          </div></div></div>
+        </li>
+        <li class="row" data-id="zsearch">
+          <button class="row-button" type="button" aria-expanded="false" aria-controls="d-zsearch">
+            <span class="row-title">zsearch<span>Terminal search tool</span></span>
+            <span class="row-meta"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></span>
+          </button>
+          <div class="detail" id="d-zsearch" role="region"><div><div class="detail-inner">
+            <p>Fast, local search across your files from the terminal. It indexes names and the text inside PDFs, Office documents, code, and more, with exact, regex, fuzzy, and semantic modes.</p>
+            <div class="detail-links"><a href="https://github.com/dbuldum4/zsearch" target="_blank" rel="noreferrer">Source code <span class="arrow" aria-hidden="true">↗</span></a></div>
+            <p class="detail-tags">TypeScript · Bun · OpenTUI · SolidJS · MCP</p>
+          </div></div></div>
+        </li>
+        <li class="row" data-id="agroeye">
+          <button class="row-button" type="button" aria-expanded="false" aria-controls="d-agroeye">
+            <span class="row-title">AgroEye<span>NASA Space Apps Challenge project</span></span>
+            <span class="row-meta"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></span>
+          </button>
+          <div class="detail" id="d-agroeye" role="region"><div><div class="detail-inner">
+            <p>A web application that helps farmers make better decisions using meteorological data and LLM support. I worked on the frontend and product direction. Won #2 at the NASA Space Apps Challenge at Glenn Research Center.</p>
+            
+            <p class="detail-tags">Express.js · Node.js · JavaScript · Gemini API · Meteomatics API</p>
+          </div></div></div>
+        </li>
+        <li class="row" data-id="pocketcast">
+          <button class="row-button" type="button" aria-expanded="false" aria-controls="d-pocketcast">
+            <span class="row-title">PocketCast<span>Hackathon project</span></span>
+            <span class="row-meta"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></span>
+          </button>
+          <div class="detail" id="d-pocketcast" role="region"><div><div class="detail-inner">
+            <p>A project that generates podcasts for any subject and length. Built in a team of four for HackCWRU. Helped make a pipeline from app to script to audio file to app.</p>
+            
+            <p class="detail-tags">Vue.js · JavaScript · React.js · Tailwind CSS · Google Cloud Platform</p>
+          </div></div></div>
+        </li>
+        <li class="row" data-id="devchat">
+          <button class="row-button" type="button" aria-expanded="false" aria-controls="d-devchat">
+            <span class="row-title">DevChat<span>Personal tool</span></span>
+            <span class="row-meta"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></span>
+          </button>
+          <div class="detail" id="d-devchat" role="region"><div><div class="detail-inner">
+            <p>A Python CLI for working with language models in the terminal, with support for markdown and code block rendering in a more developer-friendly interface.</p>
+            
+            <p class="detail-tags">Python · Typer · Anthropic API</p>
+          </div></div></div>
+        </li></ul>
+          <p class="hint"><kbd>↑</kbd> <kbd>↓</kbd> to move, <kbd>Esc</kbd> to close everything</p>
+        </section>
 
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <p>June 2025 to July 2025</p>
-              <span>Cleveland, Ohio</span>
-            </div>
-            <div class="entry-body">
-              <h2>Data Science Intern</h2>
-              <p class="entry-subtitle">Cleveland Clinic</p>
-              <p>
-                Worked with large-scale supply chain data in Power BI, Excel,
-                and WaveMark, and reduced error counts from 1,300 to 455 during
-                the internship.
-              </p>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <p>July 2025</p>
-              <span>Remote</span>
-            </div>
-            <div class="entry-body">
-              <h2>Python Programming Instructor</h2>
-              <p class="entry-subtitle">ScioVirtual</p>
-              <p>
-                Led the Python Programming course at ScioCamp 2025.
-              </p>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <p>June 2024 to August 2024</p>
-              <span>Remote / Seattle</span>
-            </div>
-            <div class="entry-body">
-              <h2>UX Intern</h2>
-              <p class="entry-subtitle">Maximal Learning</p>
-              <p>
-                Redesigned the onboarding experience from scratch. Optimized
-                app-wide UX using data points.
-              </p>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <p>July 2024</p>
-              <span>Remote</span>
-            </div>
-            <div class="entry-body">
-              <h2>Web Development Teaching Assistant</h2>
-              <p class="entry-subtitle">ScioVirtual</p>
-              <p>
-                Supported a web development course in HTML, CSS, and JavaScript
-                across course exercises, mid-course challenges, and final
-                projects.
-              </p>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <p>June 2023 to December 2023</p>
-              <span>Remote / San Francisco</span>
-            </div>
-            <div class="entry-body">
-              <h2>Product and QA Tester</h2>
-              <p class="entry-subtitle">The Hive Social Network Inc.</p>
-              <p>
-                Reviewed Faves app releases, proposed product improvements, and
-                managed the social media account to more than 144,000 views.
-              </p>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section class="page-section" id="projects">
-        <div class="section-label reveal">
-          <p>Projects</p>
-        </div>
-        <div class="section-body entry-list">
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <span>Local-first writing tool</span>
-            </div>
-            <div class="entry-body">
-              <h2>Lab</h2>
-              <p>
-                A local-only Markdown notepad built around a slash-command
-                palette. It pairs multi-note sessions, search, backlinks,
-                version history, math, and portable backups with redundant
-                on-device storage—and no accounts, analytics, or backend.
-              </p>
-              <div class="entry-links">
-                <a href="https://denizbuldum.org/lab/">Open Lab ↗</a>
-                <a
-                  href="https://github.com/dbuldum4/lab"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Source code ↗
-                </a>
-              </div>
-              <ul class="entry-tags" aria-label="Lab technologies">
-                <li>TypeScript</li>
-                <li>Next.js</li>
-                <li>TipTap</li>
-                <li>IndexedDB</li>
-                <li>Playwright</li>
-              </ul>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <span>macOS app and CLI</span>
-            </div>
-            <div class="entry-body">
-              <h2>Shift</h2>
-              <p>
-                A native macOS app and matching CLI for converting files and
-                URLs across document, image, audio, video, spreadsheet, and PDF
-                formats. Shared Rust modules power batch queues, reusable
-                recipes, and inspectable results while leaving source files
-                untouched.
-              </p>
-              <div class="entry-links">
-                <a href="https://denizbuldum.org/shift/">Explore Shift ↗</a>
-                <a
-                  href="https://github.com/dbuldum4/shift"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Source code ↗
-                </a>
-              </div>
-              <ul class="entry-tags" aria-label="Shift technologies">
-                <li>Rust</li>
-                <li>GPUI</li>
-                <li>Pandoc</li>
-                <li>FFmpeg</li>
-                <li>SQLite</li>
-              </ul>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <span>Terminal search tool</span>
-            </div>
-            <div class="entry-body">
-              <h2>zsearch</h2>
-              <p>
-                Fast, local search across your files from the terminal. It
-                indexes names and the text inside PDFs, Office documents, code,
-                and more, with exact, regex, fuzzy, and semantic modes.
-              </p>
-              <div class="entry-links">
-                <a
-                  href="https://github.com/dbuldum4/zsearch"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Source code ↗
-                </a>
-              </div>
-              <ul class="entry-tags" aria-label="zsearch technologies">
-                <li>TypeScript</li>
-                <li>Bun</li>
-                <li>OpenTUI</li>
-                <li>SolidJS</li>
-                <li>MCP</li>
-              </ul>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <span>NASA Space Apps Challenge project</span>
-            </div>
-            <div class="entry-body">
-              <h2>AgroEye</h2>
-              <p>
-                A web application that helps farmers make better decisions using
-                meteorological data and LLM support. I worked on the frontend
-                and product direction. Won #2 at the NASA Space Apps Challenge
-                at Glenn Research Center.
-              </p>
-              <ul class="entry-tags" aria-label="AgroEye technologies">
-                <li>Express.js</li>
-                <li>Node.js</li>
-                <li>JavaScript</li>
-                <li>Gemini API</li>
-                <li>Meteomatics API</li>
-              </ul>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <span>Hackathon project</span>
-            </div>
-            <div class="entry-body">
-              <h2>PocketCast</h2>
-              <p>
-                A project that generates podcasts for any subject and length.
-                Built in a team of four for HackCWRU. Helped make a pipeline
-                from app to script to audio file to app.
-              </p>
-              <ul class="entry-tags" aria-label="PocketCast technologies">
-                <li>Vue.js</li>
-                <li>JavaScript</li>
-                <li>React.js</li>
-                <li>Tailwind CSS</li>
-                <li>Google Cloud Platform</li>
-              </ul>
-            </div>
-          </article>
-
-          <article class="entry reveal">
-            <div class="entry-meta">
-              <span>Personal tool</span>
-            </div>
-            <div class="entry-body">
-              <h2>DevChat</h2>
-              <p>
-                A Python CLI for working with language models in the terminal,
-                with support for markdown and code block rendering in a more
-                developer-friendly interface.
-              </p>
-              <ul class="entry-tags" aria-label="DevChat technologies">
-                <li>Python</li>
-                <li>Typer</li>
-                <li>Anthropic API</li>
-              </ul>
-            </div>
-          </article>
-        </div>
-      </section>
-
+        <footer>
+          <span data-clock="">Solon, Ohio</span>
+          <span>Every row has its own link. Print this page for the full CV.</span>
+        </footer>
     </main>
 
-    <footer class="site-footer">
-      <p>Deniz Buldum</p>
-      <div>
-        <a href="mailto:deniz@denizbuldum.org">
-          deniz@denizbuldum.org
-        </a>
-        <a href="https://github.com/dbuldum4" target="_blank" rel="noreferrer">
-          GitHub
-        </a>
-      </div>
-    </footer>
+    <script type="module">
+      const profile = { email: "deniz@denizbuldum.org", location: "Solon, Ohio", timeZone: "America/New_York" };
 
-    <script src="script.js"></script>
+      let onRowToggle = () => {}; // set by the effect below, once it is running
+
+      // Sync section-level Expand/Collapse label
+      const syncSectionToggle = (listId) => {
+        const list = document.getElementById(listId);
+        const btn = document.querySelector(`[data-toggle-section="${listId}"]`);
+        const rows = [...list.querySelectorAll(".row")];
+        const allOpen = rows.every((r) => r.hasAttribute("data-open"));
+        btn.textContent = allOpen ? "Collapse all" : "Expand all";
+      };
+
+      const setOpen = (row, open) => {
+        if (row.hasAttribute("data-open") !== open) onRowToggle(row, open);
+        row.toggleAttribute("data-open", open);
+        row.querySelector(".row-button").setAttribute("aria-expanded", String(open));
+      };
+      const syncHash = (row) => {
+        const id = row && row.hasAttribute("data-open") ? row.dataset.id : "";
+        history.replaceState(null, "", id ? `#${id}` : location.pathname + location.search);
+      };
+
+      document.querySelectorAll(".row-button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const row = btn.closest(".row");
+          setOpen(row, !row.hasAttribute("data-open"));
+          syncHash(row);
+          syncSectionToggle(row.parentElement.id);
+        });
+      });
+
+      // Roving focus: arrows walk every row across both sections; Esc closes all.
+      const buttons = [...document.querySelectorAll(".row-button")];
+      document.addEventListener("keydown", (ev) => {
+        const i = buttons.indexOf(document.activeElement);
+        if (ev.key === "Escape") {
+          document.querySelectorAll(".row[data-open]").forEach((r) => setOpen(r, false));
+          ["work-rows", "project-rows"].forEach(syncSectionToggle);
+          syncHash(null);
+          return;
+        }
+        if (i < 0) {
+          if ((ev.key === "ArrowDown" || ev.key === "j") && !ev.metaKey && !ev.ctrlKey && document.activeElement === document.body) {
+            ev.preventDefault();
+            buttons[0].focus();
+          }
+          return;
+        }
+        const step = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1, Home: -Infinity, End: Infinity }[ev.key];
+        if (step === undefined) return;
+        ev.preventDefault();
+        const next = Math.max(0, Math.min(buttons.length - 1, i + step));
+        buttons[next].focus();
+      });
+
+      // Deep link: /#lab opens Lab and brings it into view.
+      const landed = location.hash && document.querySelector(`.row[data-id="${CSS.escape(location.hash.slice(1))}"]`);
+      if (landed) {
+        setOpen(landed, true);
+        landed.setAttribute("data-landed", "");
+        syncSectionToggle(landed.parentElement.id);
+        requestAnimationFrame(() => landed.scrollIntoView({ block: "center" }));
+      }
+
+      document.querySelectorAll("[data-toggle-section]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const list = document.getElementById(btn.dataset.toggleSection);
+          const rows = [...list.querySelectorAll(".row")];
+          const shouldOpen = !rows.every((r) => r.hasAttribute("data-open"));
+          rows.forEach((row) => setOpen(row, shouldOpen));
+          syncSectionToggle(btn.dataset.toggleSection);
+        });
+      });
+
+      // Copy email
+      const copyBtn = document.getElementById("copy-email");
+      let copyTimer;
+      copyBtn.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(profile.email); } catch {}
+        copyBtn.dataset.copied = "true";
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => { copyBtn.dataset.copied = "false"; }, 1800);
+      });
+
+      // Theme toggle (shares the live site's storage key)
+      const root = document.documentElement;
+      const isDark = () =>
+        root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      document.getElementById("theme-btn").addEventListener("click", () => {
+        const next = isDark() ? "light" : "dark";
+        root.dataset.theme = next;
+        try { localStorage.setItem("deniz-theme", next); } catch {}
+      });
+
+      // Local time in Solon
+      const clock = document.querySelector("[data-clock]");
+      const fmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: profile.timeZone });
+      const tick = () => (clock.textContent = `It’s ${fmt.format(new Date())} in ${profile.location}`);
+      tick();
+      setInterval(tick, 15000);
+
+      // ---------- Grains ----------
+      // Everything lives in document coordinates, so grains scroll with the page.
+      const canvas = document.getElementById("dust");
+      const ctx = canvas.getContext("2d");
+      const nameEl = document.getElementById("name");
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (ctx && !reduced) document.fonts.load(`500 100px Newsreader`).catch(() => {}).then(bootGrains);
+
+      function bootGrains() {
+        let W = 0, H = 0, dpr = 1, ink = "#000", accent = "#000", faint = "#888";
+        const readColors = () => {
+          const cs = getComputedStyle(root);
+          ink = cs.getPropertyValue("--text").trim();
+          accent = cs.getPropertyValue("--accent").trim();
+          faint = cs.getPropertyValue("--faint").trim();
+        };
+        const sizeCanvas = () => {
+          dpr = Math.min(devicePixelRatio || 1, 2);
+          W = innerWidth; H = innerHeight;
+          canvas.width = Math.round(W * dpr);
+          canvas.height = Math.round(H * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+
+        const off = document.createElement("canvas");
+        const offCtx = off.getContext("2d", { willReadFrequently: true });
+        let fs = 60, grain = 2;
+        // Rasterize the name and keep the inked pixels as targets.
+        const sample = () => {
+          const rect = nameEl.getBoundingClientRect();
+          const cs = getComputedStyle(nameEl);
+          fs = parseFloat(cs.fontSize);
+          grain = Math.max(1.9, Math.min(2.2, fs / 30));
+          const font = `500 ${fs}px Newsreader, Georgia, serif`;
+          const pad = Math.ceil(fs * 0.2);
+          const tw = Math.ceil(rect.width + pad * 2), th = Math.ceil(rect.height + pad * 2);
+          off.width = tw; off.height = th;
+          offCtx.font = font;
+          if ("letterSpacing" in offCtx) offCtx.letterSpacing = cs.letterSpacing;
+          offCtx.textBaseline = "alphabetic";
+          offCtx.fillStyle = "#000";
+          // Line box is 1.05em; Newsreader's ascent sits about 0.79em below its top.
+          const m = offCtx.measureText(nameEl.textContent);
+          const half = (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent) / 2;
+          offCtx.fillText(nameEl.textContent, pad, pad + rect.height / 2 + m.fontBoundingBoxAscent - half);
+          const data = offCtx.getImageData(0, 0, tw, th).data;
+          const step = Math.max(2, Math.round(fs / 34));
+          const ox = rect.left + scrollX - pad, oy = rect.top + scrollY - pad;
+          const pts = [];
+          for (let y = 0; y < th; y += step)
+            for (let x = 0; x < tw; x += step)
+              if (data[(y * tw + x) * 4 + 3] > 120)
+                pts.push({ x: ox + x + (Math.random() - 0.5) * step * 0.35, y: oy + y + (Math.random() - 0.5) * step * 0.35 });
+          for (let i = pts.length - 1; i > 0; i--) {
+            const j = (Math.random() * (i + 1)) | 0;
+            [pts[i], pts[j]] = [pts[j], pts[i]];
+          }
+          return pts;
+        };
+
+        const make = (x, y) => ({
+          x, y, vx: 0, vy: 0, tx: x, ty: y,
+          k: 0.03 + Math.random() * 0.045, wake: 0,
+          spin: Math.random() < 0.5 ? -1 : 1, ph: Math.random() * 6.28,
+          a: 1, dying: false, lure: null, rule: null,
+        });
+
+        /** name grains */
+        let P = [];
+        /** grains that make up open rows' rules, and grains blowing away */
+        let extra = [];
+
+        const placeName = () => {
+          const pts = sample();
+          const live = P;
+          pts.forEach((pt, i) => {
+            if (!live[i]) live[i] = make(pt.x, pt.y);
+            live[i].tx = pt.x; live[i].ty = pt.y;
+          });
+          for (let i = pts.length; i < live.length; i++) { live[i].dying = true; extra.push(live[i]); }
+          P = live.slice(0, pts.length);
+        };
+
+        // ----- Hover: a few grains leave the name to hover beside the row -----
+        let lured = [];
+        const releaseLure = () => { for (const p of lured) p.lure = null; lured = []; };
+        const textBox = (el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getBoundingClientRect();
+        };
+        document.querySelectorAll(".row-button").forEach((btn) => {
+          btn.addEventListener("pointerenter", () => {
+            releaseLure();
+            const pool = P.slice();
+            const n = 18;
+            for (let i = 0; i < n && pool.length; i++) {
+              const p = pool.splice((Math.random() * pool.length) | 0, 1)[0];
+              p.lure = { el: btn, u: Math.random(), v: Math.random() - 0.5, ox: Math.random() * 6.28 };
+              lured.push(p);
+            }
+          });
+          btn.addEventListener("pointerleave", releaseLure);
+        });
+        const lureTarget = (l, now) => {
+          const title = textBox(l.el.querySelector(".row-title"));
+          const meta = l.el.querySelector(".row-meta").getBoundingClientRect();
+          const x0 = Math.min(title.right + 14, meta.left - 30);
+          const span = Math.max(24, Math.min(150, meta.left - 18 - x0));
+          return {
+            x: x0 + l.u * span + Math.cos(now * 0.0021 + l.ox) * 5 + scrollX,
+            y: title.top + title.height / 2 + l.v * 10 + Math.sin(now * 0.0029 + l.ox) * 4 + scrollY,
+          };
+        };
+
+        // ----- Open: grains burst from the chevron and line up as the rule -----
+        const rules = new Map(); // row -> grains
+        const addRule = (row) => {
+          if (rules.has(row)) return;
+          const inner = row.querySelector(".detail-inner");
+          const chev = row.querySelector(".chev").getBoundingClientRect();
+          const n = Math.max(12, Math.round(inner.scrollHeight / 2.6));
+          const list = [];
+          for (let i = 0; i < n; i++) {
+            const p = make(chev.left + chev.width / 2 + scrollX, chev.top + chev.height / 2 + scrollY);
+            const ang = Math.random() * 6.28, f = 2 + Math.random() * 6;
+            p.vx = Math.cos(ang) * f; p.vy = Math.sin(ang) * f;
+            p.rule = { row, t: (i + Math.random() * 0.6) / n };
+            p.k = 0.05 + Math.random() * 0.04;
+            p.wake = performance.now() + 60 + (i / n) * 260;
+            list.push(p);
+            extra.push(p);
+          }
+          rules.set(row, list);
+        };
+        const dropRule = (row) => {
+          const list = rules.get(row);
+          if (!list) return;
+          rules.delete(row);
+          for (const p of list) {
+            p.rule = null; p.dying = true;
+            p.vx += 1 + Math.random() * 3; p.vy += (Math.random() - 0.5) * 2;
+          }
+        };
+        const ruleTarget = (r) => {
+          const inner = r.row.querySelector(".detail-inner");
+          const box = inner.getBoundingClientRect();
+          const clip = inner.parentElement.getBoundingClientRect();
+          const bottom = Math.min(box.bottom, clip.bottom);
+          return { x: box.left + 0.75 + scrollX, y: box.top + Math.max(0, bottom - box.top) * r.t + scrollY };
+        };
+        onRowToggle = (row, open) => (open ? addRule(row) : dropRule(row));
+
+        // ----- Cursor -----
+        const mouse = { cx: -1e4, cy: -1e4, vx: 0, vy: 0 };
+        addEventListener("pointermove", (ev) => {
+          mouse.vx = ev.clientX - mouse.cx; mouse.vy = ev.clientY - mouse.cy;
+          if (Math.abs(mouse.vx) > 200 || Math.abs(mouse.vy) > 200) mouse.vx = mouse.vy = 0;
+          mouse.cx = ev.clientX; mouse.cy = ev.clientY;
+        }, { passive: true });
+        document.addEventListener("pointerleave", () => { mouse.cx = mouse.cy = -1e4; });
+
+        const R = 64, R2 = R * R;
+        const step = (p, now) => {
+          let ax = 0, ay = 0;
+          if (p.dying) {
+            p.a *= 0.95;
+            p.vy += 0.03;
+          } else if (now > p.wake) {
+            let tx = p.tx, ty = p.ty, k = p.k;
+            if (p.rule) {
+              ({ x: tx, y: ty } = ruleTarget(p.rule));
+            } else if (p.lure) {
+              ({ x: tx, y: ty } = lureTarget(p.lure, now));
+              k = 0.02;
+            } else {
+              ty += Math.sin(now * 0.0016 + p.ph) * 0.35;
+            }
+            const dx = tx - p.x, dy = ty - p.y;
+            ax = dx * k; ay = dy * k;
+            const d = Math.abs(dx) + Math.abs(dy);
+            if (d > 30) { const s = Math.min(d, 400) * 0.0016 * p.spin; ax += -dy * s * 0.025; ay += dx * s * 0.025; }
+          }
+          const mx = p.x - (mouse.cx + scrollX), my = p.y - (mouse.cy + scrollY), m2 = mx * mx + my * my;
+          if (m2 < R2) {
+            const f = (1 - m2 / R2) * 2.2, md = Math.sqrt(m2) || 1;
+            ax += (mx / md) * f + mouse.vx * 0.05 * f;
+            ay += (my / md) * f + mouse.vy * 0.05 * f;
+          }
+          p.vx = (p.vx + ax) * 0.86;
+          p.vy = (p.vy + ay) * 0.86;
+          p.x += p.vx; p.y += p.vy;
+        };
+
+        // Only rows on screen need their rule positions every frame; cache per frame.
+        const tick = (now) => {
+          ctx.clearRect(0, 0, W, H);
+          const sx = scrollX, sy = scrollY;
+          const vis = (p) => p.y > sy - 10 && p.y < sy + H + 10;
+          const hot = [];
+          ctx.fillStyle = ink;
+          for (const p of P) {
+            step(p, now);
+            if (!vis(p)) continue;
+            if (p.lure || p.vx * p.vx + p.vy * p.vy > 6) hot.push(p);
+            else ctx.fillRect(p.x - sx, p.y - sy, grain, grain);
+          }
+          ctx.fillStyle = faint;
+          for (let i = extra.length - 1; i >= 0; i--) {
+            const p = extra[i];
+            step(p, now);
+            if (p.dying && p.a < 0.03) { extra.splice(i, 1); continue; }
+            if (!vis(p)) continue;
+            if (!p.dying && p.vx * p.vx + p.vy * p.vy > 6) { hot.push(p); continue; }
+            ctx.globalAlpha = p.a;
+            ctx.fillRect(p.x - sx - 0.6, p.y - sy, 1.5, 1.5);
+          }
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = accent;
+          for (const p of hot) ctx.fillRect(p.x - sx, p.y - sy, 1.9, 1.9);
+          mouse.vx *= 0.8; mouse.vy *= 0.8;
+          requestAnimationFrame(tick);
+        };
+
+        root.classList.add("grains");
+        readColors();
+        sizeCanvas();
+        // Grains start as a loose cloud over the top of the page and gather into the name.
+        const pts = sample();
+        P = pts.map((pt) => {
+          const g = make(Math.random() * W + scrollX, scrollY + Math.random() * H * 0.6);
+          g.tx = pt.x; g.ty = pt.y;
+          g.wake = performance.now() + Math.random() * 500;
+          return g;
+        });
+        document.querySelectorAll(".row[data-open]").forEach(addRule);
+        requestAnimationFrame(tick);
+
+        let rt;
+        addEventListener("resize", () => {
+          clearTimeout(rt);
+          rt = setTimeout(() => { sizeCanvas(); placeName(); }, 120);
+        });
+        new MutationObserver(readColors).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+        matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColors);
+      }
+    </script>
   </body>
 </html>
