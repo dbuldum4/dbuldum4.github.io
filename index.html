@@ -861,9 +861,16 @@
           range.selectNodeContents(el);
           return range.getBoundingClientRect();
         };
+        // Moving between rows hands the same grains on to the next row; they only
+        // go home once the cursor has been off the list for a moment.
+        let releaseTimer;
         document.querySelectorAll(".row-button").forEach((btn) => {
           btn.addEventListener("pointerenter", () => {
-            releaseLure();
+            clearTimeout(releaseTimer);
+            if (lured.length) {
+              for (const p of lured) p.lure.el = btn;
+              return;
+            }
             const pool = P.slice();
             const n = 18;
             for (let i = 0; i < n && pool.length; i++) {
@@ -872,7 +879,10 @@
               lured.push(p);
             }
           });
-          btn.addEventListener("pointerleave", releaseLure);
+          btn.addEventListener("pointerleave", () => {
+            clearTimeout(releaseTimer);
+            releaseTimer = setTimeout(releaseLure, 400);
+          });
         });
         const lureTarget = (l, now) => {
           const title = textBox(l.el.querySelector(".row-title"));
